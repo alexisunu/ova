@@ -11,6 +11,9 @@
   --ova-border: #8e8b96;
   --ova-accent: #7562d4;
   --ova-accent-soft: #ebe8f8;
+  --ova-on-accent: #ffffff;
+  --ova-success: #2f7a4f;
+  --ova-success-bg: #dcefe4;
   --ova-notice: #efedf2;
   --ova-danger: #b3362b;
   --ova-danger-bg: #f8e0dd;
@@ -33,6 +36,9 @@
     --ova-border: #4a4852;
     --ova-accent: #9a8af0;
     --ova-accent-soft: #2a2640;
+    --ova-on-accent: #141317;
+    --ova-success: #7fd1a0;
+    --ova-success-bg: #1c3326;
     --ova-notice: #26242c;
     --ova-danger: #f08a7e;
     --ova-danger-bg: #3a1f1d;
@@ -56,6 +62,9 @@
   --color-border: var(--ova-border);
   --color-accent: var(--ova-accent);
   --color-accent-soft: var(--ova-accent-soft);
+  --color-on-accent: var(--ova-on-accent);
+  --color-success: var(--ova-success);
+  --color-success-bg: var(--ova-success-bg);
   --color-notice: var(--ova-notice);
   --color-danger: var(--ova-danger);
   --color-danger-bg: var(--ova-danger-bg);

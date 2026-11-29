@@ -4,11 +4,11 @@ import { useAddWord } from "./hooks/useAddWord";
 import { supabase } from "./lib/supabase";
 import { Logo } from "./components/Logo";
 import { TabBar, type Tab } from "./components/TabBar";
-import { CloseIcon } from "./components/icons";
 import { LoginPage } from "./pages/LoginPage";
 import { TodayPage } from "./pages/TodayPage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
 import { AddPage } from "./pages/AddPage";
+import { ReviewPage } from "./pages/ReviewPage";
 
 function App() {
   const { session, loading } = useSession();
@@ -28,21 +28,19 @@ function App() {
 
   if (!session) return <LoginPage />;
 
-  // Repaso a pantalla completa, sin barra de pestañas (temporal).
+  // Repaso a pantalla completa, sin barra de pestañas.
   if (reviewing) {
     return (
-      <main className="mx-auto max-w-md px-4 pt-10">
-        <button
-          type="button"
-          onClick={() => setReviewing(false)}
-          aria-label="Salir del repaso"
-          className="-ml-2 flex size-10 items-center justify-center rounded-full"
-        >
-          <CloseIcon className="size-6" />
-        </button>
-        <h1 className="mt-6 text-[28px] font-semibold">Repaso</h1>
-        <p className="mt-3 text-muted">Esta pantalla llega en un próximo paso.</p>
-      </main>
+      <ReviewPage
+        onExit={() => {
+          setReviewing(false);
+          setTab("today");
+        }}
+        onAddWords={() => {
+          setReviewing(false);
+          setTab("add");
+        }}
+      />
     );
   }
 

@@ -68,7 +68,7 @@ export async function getDueCards(db: SupabaseClient): Promise<CardRow[]> {
   return data as CardRow[];
 }
 
-/** Texto del intervalo de cada botón: "1 min", "10 min", "3 d"... */
+/** Texto del intervalo de cada botón: "1 min", "10 min", "3 días", "2 meses"... */
 export function previewIntervals(row: CardRow, now = new Date()) {
   const preview = scheduler.repeat(toCard(row), now);
   const label = (due: Date) => {
@@ -76,7 +76,13 @@ export function previewIntervals(row: CardRow, now = new Date()) {
     if (min < 60) return `${Math.max(min, 1)} min`;
     if (min < 1440) return `${Math.round(min / 60)} h`;
     const d = Math.round(min / 1440);
-    return d < 30 ? `${d} d` : d < 365 ? `${Math.round(d / 30)} m` : `${(d / 365).toFixed(1)} a`;
+    if (d < 30) return d === 1 ? "1 día" : `${d} días`;
+    if (d < 365) {
+      const months = Math.round(d / 30);
+      return months === 1 ? "1 mes" : `${months} meses`;
+    }
+    const years = Math.round(d / 36.5) / 10; // un decimal: "1,5 años"
+    return `${years.toLocaleString("es")} ${years === 1 ? "año" : "años"}`;
   };
   return {
     [Rating.Again]: label(preview[Rating.Again].card.due),

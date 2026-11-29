@@ -7,6 +7,19 @@
     <meta name="theme-color" content="#f7f7f9" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#141317" media="(prefers-color-scheme: dark)" />
     <title>Ova</title>
+    <script>
+      // Aplica el tema elegido en Ajustes antes de pintar, para evitar un destello.
+      try {
+        var theme = localStorage.getItem("ova-theme");
+        if (theme === "light" || theme === "dark") {
+          document.documentElement.dataset.theme = theme;
+          var color = theme === "dark" ? "#141317" : "#f7f7f9";
+          document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
+            m.setAttribute("content", color);
+          });
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

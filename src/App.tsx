@@ -1,24 +1,18 @@
 import { useState } from "react";
+import type { Session } from "@supabase/supabase-js";
 import { useSession } from "./hooks/useSession";
 import { useAddWord } from "./hooks/useAddWord";
-import { supabase } from "./lib/supabase";
 import { Logo } from "./components/Logo";
 import { TabBar, type Tab } from "./components/TabBar";
 import { LoginPage } from "./pages/LoginPage";
 import { TodayPage } from "./pages/TodayPage";
-import { PlaceholderPage } from "./pages/PlaceholderPage";
 import { AddPage } from "./pages/AddPage";
 import { ReviewPage } from "./pages/ReviewPage";
 import { WordsPage } from "./pages/WordsPage";
+import { SettingsPage } from "./pages/SettingsPage";
 
 function App() {
   const { session, loading } = useSession();
-  const [tab, setTab] = useState<Tab>("today");
-  const [reviewing, setReviewing] = useState(false);
-  // El flujo de agregar vive aquí para no perder la vista previa al cambiar de pestaña.
-  const addFlow = useAddWord();
-  // Palabra abierta en el detalle de la pestaña Palabras.
-  const [openCardId, setOpenCardId] = useState<string | null>(null);
 
   // Mientras se lee la sesión guardada, evita que parpadee el login.
   if (loading) {
@@ -30,6 +24,18 @@ function App() {
   }
 
   if (!session) return <LoginPage />;
+
+  // Al cerrar sesión, MainApp se desmonta y su estado (pestaña, vista previa…) se reinicia.
+  return <MainApp session={session} />;
+}
+
+function MainApp({ session }: { session: Session }) {
+  const [tab, setTab] = useState<Tab>("today");
+  const [reviewing, setReviewing] = useState(false);
+  // El flujo de agregar vive aquí para no perder la vista previa al cambiar de pestaña.
+  const addFlow = useAddWord();
+  // Palabra abierta en el detalle de la pestaña Palabras.
+  const [openCardId, setOpenCardId] = useState<string | null>(null);
 
   // Repaso a pantalla completa, sin barra de pestañas.
   if (reviewing) {
@@ -79,18 +85,7 @@ function App() {
           onAddWord={() => setTab("add")}
         />
       )}
-      {tab === "settings" && (
-        <PlaceholderPage title="Ajustes">
-          <p className="text-muted">{session.user.email}</p>
-          <button
-            type="button"
-            onClick={() => supabase.auth.signOut()}
-            className="self-start font-medium text-danger"
-          >
-            Cerrar sesión
-          </button>
-        </PlaceholderPage>
-      )}
+      {tab === "settings" && <SettingsPage email={session.user.email ?? ""} />}
       <TabBar
         active={tab}
         onChange={(next) => {

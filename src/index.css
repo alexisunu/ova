@@ -1,8 +1,7 @@
 @import "tailwindcss";
 @import "@fontsource-variable/jost";
 
-/* Colores de la app. El tema oscuro sigue al sistema por ahora;
-   el selector manual llegará con la pantalla de Ajustes. */
+/* Colores de la app (tema claro por defecto). */
 :root {
   --ova-bg: #f7f7f9;
   --ova-surface: #ffffff;
@@ -27,8 +26,33 @@
   color-scheme: light;
 }
 
+/* Tema oscuro: elegido en Ajustes (data-theme="dark") o del sistema si está en "Sistema". */
+:root[data-theme="dark"] {
+  --ova-bg: #141317;
+  --ova-surface: #1f1e24;
+  --ova-text: #f2f1f5;
+  --ova-muted: #a09da8;
+  --ova-border: #4a4852;
+  --ova-accent: #9a8af0;
+  --ova-accent-soft: #2a2640;
+  --ova-on-accent: #141317;
+  --ova-success: #7fd1a0;
+  --ova-success-bg: #1c3326;
+  --ova-notice: #26242c;
+  --ova-danger: #f08a7e;
+  --ova-danger-bg: #3a1f1d;
+  --ova-primary: #f2f1f5;
+  --ova-on-primary: #141317;
+  --ova-line: #2c2b32;
+  --ova-track: #0f0e12;
+  --ova-disabled: #6b6a70;
+  --ova-on-disabled: #1b1a1f;
+  --ova-tabbar: #17161b;
+  color-scheme: dark;
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --ova-bg: #141317;
     --ova-surface: #1f1e24;
     --ova-text: #f2f1f5;

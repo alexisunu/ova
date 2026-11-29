@@ -26,6 +26,7 @@ export function TodayPage({ onStartReview, onAddWord, onSeeAll }: TodayPageProps
   const [data, setData] = useState<TodayData | null>(null);
   const [status, setStatus] = useState<Status>("loading");
   const [reloadKey, setReloadKey] = useState(0);
+  const [word, setWord] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -104,7 +105,7 @@ export function TodayPage({ onStartReview, onAddWord, onSeeAll }: TodayPageProps
 
           <section className="mt-9">
             <h2 className="mb-2 text-[15px] text-muted">Agregar una palabra</h2>
-            <AddWordField onSubmit={onAddWord} />
+            <AddWordField value={word} onChange={setWord} onSubmit={onAddWord} />
           </section>
 
           {data.recent.length > 0 && (
@@ -139,7 +140,7 @@ export function TodayPage({ onStartReview, onAddWord, onSeeAll }: TodayPageProps
           <EmptyState summary={data.summary} />
           <section>
             <h2 className="mb-2 text-[15px] text-muted">Agregar una palabra</h2>
-            <AddWordField onSubmit={onAddWord} />
+            <AddWordField value={word} onChange={setWord} onSubmit={onAddWord} />
           </section>
         </>
       )}

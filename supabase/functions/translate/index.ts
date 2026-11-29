@@ -9,7 +9,7 @@ const MAX_LEN = 60;
 
 const CORS = {
   "Access-Control-Allow-Origin": "*", // en producción: el dominio de Cloudflare Pages
-  "Access-Control-Allow-Headers": "authorization, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 

@@ -15,6 +15,11 @@
   --ova-danger-bg: #f8e0dd;
   --ova-primary: #1b1a1f;
   --ova-on-primary: #ffffff;
+  --ova-line: #e4e3e8;
+  --ova-track: #efedf2;
+  --ova-disabled: #a3a2a8;
+  --ova-on-disabled: #ffffff;
+  --ova-tabbar: #ffffff;
   color-scheme: light;
 }
 
@@ -31,6 +36,11 @@
     --ova-danger-bg: #3a1f1d;
     --ova-primary: #f2f1f5;
     --ova-on-primary: #141317;
+    --ova-line: #2c2b32;
+    --ova-track: #0f0e12;
+    --ova-disabled: #6b6a70;
+    --ova-on-disabled: #1b1a1f;
+    --ova-tabbar: #17161b;
     color-scheme: dark;
   }
 }
@@ -48,6 +58,11 @@
   --color-danger-bg: var(--ova-danger-bg);
   --color-primary: var(--ova-primary);
   --color-on-primary: var(--ova-on-primary);
+  --color-line: var(--ova-line);
+  --color-track: var(--ova-track);
+  --color-disabled: var(--ova-disabled);
+  --color-on-disabled: var(--ova-on-disabled);
+  --color-tabbar: var(--ova-tabbar);
 }
 
 body {

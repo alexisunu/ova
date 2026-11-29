@@ -7,11 +7,25 @@ const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 const MODEL = "openai/gpt-oss-120b";
 const MAX_LEN = 60;
 
-const CORS = {
-  "Access-Control-Allow-Origin": "*", // en producción: el dominio de Cloudflare Pages
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+// Orígenes permitidos: producción (y vistas previas por rama) en Cloudflare Pages
+// y el servidor local de Vite (dev y preview).
+const ALLOWED_ORIGINS = [
+  /^https:\/\/([a-z0-9-]+\.)?ova-a35\.pages\.dev$/,
+  /^http:\/\/localhost:(5173|4173)$/,
+];
+
+function isAllowedOrigin(origin: string | null): origin is string {
+  return origin !== null && ALLOWED_ORIGINS.some((re) => re.test(origin));
+}
+
+function corsHeaders(origin: string | null): Record<string, string> {
+  return {
+    ...(isAllowedOrigin(origin) ? { "Access-Control-Allow-Origin": origin } : {}),
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    Vary: "Origin",
+  };
+}
 
 const SYSTEM_PROMPT = `You help a Spanish speaker learn English vocabulary.
 The user sends an English word, phrasal verb or short expression.
@@ -42,10 +56,10 @@ type Result = {
   suggestion: string;
 };
 
-function json(body: unknown, status = 200) {
+function json(body: unknown, status: number, cors: Record<string, string>) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...CORS, "Content-Type": "application/json" },
+    headers: { ...cors, "Content-Type": "application/json" },
   });
 }
 
@@ -92,22 +106,29 @@ async function askGroq(word: string): Promise<Result | "rate_limited" | null> {
 }
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
-  if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+  const origin = req.headers.get("Origin");
+  const cors = corsHeaders(origin);
+
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  // Una web de otro dominio no puede gastar llamadas a Groq.
+  if (origin !== null && !isAllowedOrigin(origin)) {
+    return json({ error: "origin_not_allowed" }, 403, cors);
+  }
+  if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405, cors);
 
   let word = "";
   try {
     word = String((await req.json()).word ?? "").trim().replace(/\s+/g, " ");
   } catch {
-    return json({ error: "invalid_body" }, 400);
+    return json({ error: "invalid_body" }, 400, cors);
   }
-  if (!word || word.length > MAX_LEN) return json({ error: "invalid_word" }, 400);
+  if (!word || word.length > MAX_LEN) return json({ error: "invalid_word" }, 400, cors);
 
   // Un reintento si la respuesta llega mal formada
   for (let attempt = 0; attempt < 2; attempt++) {
     const result = await askGroq(word);
-    if (result === "rate_limited") return json({ error: "rate_limited" }, 429);
-    if (result) return json(result);
+    if (result === "rate_limited") return json({ error: "rate_limited" }, 429, cors);
+    if (result) return json(result, 200, cors);
   }
-  return json({ error: "ai_failed" }, 502);
+  return json({ error: "ai_failed" }, 502, cors);
 });

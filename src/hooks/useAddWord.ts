@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { findCardByWord, insertCard, translateWord, type CardDraft } from "../lib/cards";
 
 export type AddNotice =
-  | { kind: "duplicate"; word: string }
+  | { kind: "duplicate"; word: string; id: string | null }
   | { kind: "suggestion"; original: string; suggestion: string }
   | { kind: "notFound" }
   | { kind: "rateLimited" }
@@ -52,7 +52,7 @@ export function useAddWord() {
     // Si ya existe, no gastamos una llamada a la IA.
     try {
       const existing = await findCardByWord(word);
-      if (existing) return finish({ kind: "duplicate", word: existing.word });
+      if (existing) return finish({ kind: "duplicate", word: existing.word, id: existing.id });
     } catch {
       return finish(navigator.onLine ? { kind: "failed", word } : { kind: "offline" });
     }
@@ -100,15 +100,17 @@ export function useAddWord() {
     setPhase({ ...phase, draft, saving: true, saveError: null });
     const result = await insertCard(draft);
 
-    if (result === "ok" || result === "duplicate") {
+    if (result === "ok") {
       setPhase({ kind: "idle" });
       setInputState("");
-      setNotice(
-        result === "ok"
-          ? { kind: "saved", word: draft.word }
-          : { kind: "duplicate", word: draft.word },
-      );
-      if (result === "ok") setSavedCount((n) => n + 1);
+      setNotice({ kind: "saved", word: draft.word });
+      setSavedCount((n) => n + 1);
+    } else if (result === "duplicate") {
+      // Se buscó antes de traducir, pero la IA pudo normalizar la palabra.
+      const existing = await findCardByWord(draft.word).catch(() => null);
+      setPhase({ kind: "idle" });
+      setInputState("");
+      setNotice({ kind: "duplicate", word: existing?.word ?? draft.word, id: existing?.id ?? null });
     } else {
       setPhase({ kind: "preview", draft, saving: false, saveError: result });
     }

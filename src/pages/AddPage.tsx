@@ -19,7 +19,7 @@ import {
 
 type AddPageProps = {
   flow: AddWordFlow;
-  onSeeCard: () => void;
+  onSeeCard: (id: string | null) => void;
 };
 
 const PAGE = "mx-auto flex min-h-svh max-w-md flex-col px-4 pt-12 pb-[calc(96px+env(safe-area-inset-bottom))]";
@@ -151,7 +151,7 @@ function AddNoticeView({
   onUseSuggestion: (word: string) => void;
   onCorrect: () => void;
   onRetry: (word: string) => void;
-  onSeeCard: () => void;
+  onSeeCard: (id: string | null) => void;
 }) {
   switch (notice.kind) {
     case "saved":
@@ -166,7 +166,7 @@ function AddNoticeView({
         <Notice
           icon={<CheckIcon />}
           action={
-            <button type="button" onClick={onSeeCard} className="text-[15px] font-medium text-accent">
+            <button type="button" onClick={() => onSeeCard(notice.id)} className="text-[15px] font-medium text-accent">
               Ver tarjeta
             </button>
           }

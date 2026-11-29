@@ -9,6 +9,7 @@ import { TodayPage } from "./pages/TodayPage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
 import { AddPage } from "./pages/AddPage";
 import { ReviewPage } from "./pages/ReviewPage";
+import { WordsPage } from "./pages/WordsPage";
 
 function App() {
   const { session, loading } = useSession();
@@ -16,6 +17,8 @@ function App() {
   const [reviewing, setReviewing] = useState(false);
   // El flujo de agregar vive aquí para no perder la vista previa al cambiar de pestaña.
   const addFlow = useAddWord();
+  // Palabra abierta en el detalle de la pestaña Palabras.
+  const [openCardId, setOpenCardId] = useState<string | null>(null);
 
   // Mientras se lee la sesión guardada, evita que parpadee el login.
   if (loading) {
@@ -54,11 +57,28 @@ function App() {
             if (addFlow.phase.kind !== "translating") addFlow.submit(word);
             setTab("add");
           }}
-          onSeeAll={() => setTab("words")}
+          onSeeAll={() => {
+            setOpenCardId(null);
+            setTab("words");
+          }}
         />
       )}
-      {tab === "add" && <AddPage flow={addFlow} onSeeCard={() => setTab("words")} />}
-      {tab === "words" && <PlaceholderPage title="Mis palabras" />}
+      {tab === "add" && (
+        <AddPage
+          flow={addFlow}
+          onSeeCard={(id) => {
+            setOpenCardId(id);
+            setTab("words");
+          }}
+        />
+      )}
+      {tab === "words" && (
+        <WordsPage
+          openCardId={openCardId}
+          onOpenCard={setOpenCardId}
+          onAddWord={() => setTab("add")}
+        />
+      )}
       {tab === "settings" && (
         <PlaceholderPage title="Ajustes">
           <p className="text-muted">{session.user.email}</p>
@@ -71,7 +91,14 @@ function App() {
           </button>
         </PlaceholderPage>
       )}
-      <TabBar active={tab} onChange={setTab} />
+      <TabBar
+        active={tab}
+        onChange={(next) => {
+          // Tocar "Palabras" estando en ella vuelve a la lista.
+          if (next === "words" && tab === "words") setOpenCardId(null);
+          setTab(next);
+        }}
+      />
     </>
   );
 }

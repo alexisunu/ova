@@ -40,3 +40,13 @@ export function formatDue(due: string | Date, now = new Date()): string {
   const years = Math.round(days / 365);
   return years === 1 ? "En 1 año" : `En ${years} años`;
 }
+
+/** "12 de noviembre" (con el año si no es el actual: "12 de noviembre de 2025"). */
+export function formatShortDate(value: string | Date, now = new Date()): string {
+  const date = new Date(value);
+  return new Intl.DateTimeFormat("es", {
+    day: "numeric",
+    month: "long",
+    ...(date.getFullYear() !== now.getFullYear() ? { year: "numeric" } : {}),
+  }).format(date);
+}

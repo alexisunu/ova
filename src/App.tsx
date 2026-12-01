@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { useSession } from "./hooks/useSession";
 import { useAddWord } from "./hooks/useAddWord";
@@ -6,12 +6,17 @@ import { Logo } from "./components/Logo";
 import { TabBar, type Tab } from "./components/TabBar";
 import { LeaveGuardProvider } from "./components/LeaveGuardProvider";
 import { useLeaveGuard } from "./hooks/useLeaveGuard";
-import { LoginPage } from "./pages/LoginPage";
-import { TodayPage } from "./pages/TodayPage";
-import { AddPage } from "./pages/AddPage";
-import { ReviewPage } from "./pages/ReviewPage";
-import { WordsPage } from "./pages/WordsPage";
-import { SettingsPage } from "./pages/SettingsPage";
+import { PageFallback } from "./components/PageFallback";
+
+// Cada pantalla en su propio chunk (todos quedan en el precache de la PWA).
+const LoginPage = lazy(() => import("./pages/LoginPage").then((m) => ({ default: m.LoginPage })));
+const TodayPage = lazy(() => import("./pages/TodayPage").then((m) => ({ default: m.TodayPage })));
+const AddPage = lazy(() => import("./pages/AddPage").then((m) => ({ default: m.AddPage })));
+const ReviewPage = lazy(() => import("./pages/ReviewPage").then((m) => ({ default: m.ReviewPage })));
+const WordsPage = lazy(() => import("./pages/WordsPage").then((m) => ({ default: m.WordsPage })));
+const SettingsPage = lazy(() =>
+  import("./pages/SettingsPage").then((m) => ({ default: m.SettingsPage })),
+);
 
 function App() {
   const { session, loading } = useSession();
@@ -25,7 +30,13 @@ function App() {
     );
   }
 
-  if (!session) return <LoginPage />;
+  if (!session) {
+    return (
+      <Suspense fallback={<PageFallback />}>
+        <LoginPage />
+      </Suspense>
+    );
+  }
 
   // Al cerrar sesión, MainApp se desmonta y su estado (pestaña, vista previa…) se reinicia.
   return (
@@ -48,52 +59,56 @@ function MainApp({ session }: { session: Session }) {
   // Repaso a pantalla completa, sin barra de pestañas.
   if (reviewing) {
     return (
-      <ReviewPage
-        onExit={() => {
-          setReviewing(false);
-          setTab("today");
-        }}
-        onAddWords={() => {
-          setReviewing(false);
-          setTab("add");
-        }}
-      />
+      <Suspense fallback={<PageFallback />}>
+        <ReviewPage
+          onExit={() => {
+            setReviewing(false);
+            setTab("today");
+          }}
+          onAddWords={() => {
+            setReviewing(false);
+            setTab("add");
+          }}
+        />
+      </Suspense>
     );
   }
 
   return (
     <>
-      {tab === "today" && (
-        <TodayPage
-          onStartReview={() => setReviewing(true)}
-          onAddWord={(word) => {
-            // Si ya hay una traducción en curso, solo se cambia de pestaña.
-            if (addFlow.phase.kind !== "translating") addFlow.submit(word);
-            setTab("add");
-          }}
-          onSeeAll={() => {
-            setOpenCardId(null);
-            setTab("words");
-          }}
-        />
-      )}
-      {tab === "add" && (
-        <AddPage
-          flow={addFlow}
-          onSeeCard={(id) => {
-            setOpenCardId(id);
-            setTab("words");
-          }}
-        />
-      )}
-      {tab === "words" && (
-        <WordsPage
-          openCardId={openCardId}
-          onOpenCard={setOpenCardId}
-          onAddWord={() => setTab("add")}
-        />
-      )}
-      {tab === "settings" && <SettingsPage email={session.user.email ?? ""} />}
+      <Suspense fallback={<PageFallback />}>
+        {tab === "today" && (
+          <TodayPage
+            onStartReview={() => setReviewing(true)}
+            onAddWord={(word) => {
+              // Si ya hay una traducción en curso, solo se cambia de pestaña.
+              if (addFlow.phase.kind !== "translating") addFlow.submit(word);
+              setTab("add");
+            }}
+            onSeeAll={() => {
+              setOpenCardId(null);
+              setTab("words");
+            }}
+          />
+        )}
+        {tab === "add" && (
+          <AddPage
+            flow={addFlow}
+            onSeeCard={(id) => {
+              setOpenCardId(id);
+              setTab("words");
+            }}
+          />
+        )}
+        {tab === "words" && (
+          <WordsPage
+            openCardId={openCardId}
+            onOpenCard={setOpenCardId}
+            onAddWord={() => setTab("add")}
+          />
+        )}
+        {tab === "settings" && <SettingsPage email={session.user.email ?? ""} />}
+      </Suspense>
       <TabBar
         active={tab}
         onChange={(next) => {

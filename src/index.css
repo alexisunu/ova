@@ -99,6 +99,17 @@
   --color-disabled: var(--ova-disabled);
   --color-on-disabled: var(--ova-on-disabled);
   --color-tabbar: var(--ova-tabbar);
+  /* Carga de pantallas: solo aparece si tarda más de 150 ms. */
+  --animate-fade-in-late: fade-in 200ms ease-out 150ms both;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
 }
 
 body {

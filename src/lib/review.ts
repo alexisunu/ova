@@ -6,6 +6,7 @@ import {
   Rating,
   type Card,
   type Grade,
+  type ReviewLog,
 } from "ts-fsrs";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -92,26 +93,68 @@ export function previewIntervals(row: CardRow, now = new Date()) {
   };
 }
 
-/** Califica la tarjeta, la guarda y devuelve la fila actualizada. */
+/**
+ * Guarda la calificación en `review_logs` (historial para estadísticas futuras).
+ * Si falla, no rompe el repaso: registra el error y devuelve null.
+ */
+async function insertLog(db: SupabaseClient, cardId: string, log: ReviewLog) {
+  const { data, error } = await db
+    .from("review_logs")
+    .insert({
+      card_id: cardId,
+      rating: log.rating,
+      state: log.state,
+      due: log.due.toISOString(),
+      stability: log.stability,
+      difficulty: log.difficulty,
+      scheduled_days: log.scheduled_days,
+      learning_steps: log.learning_steps,
+      review: log.review.toISOString(),
+    })
+    .select("id")
+    .single();
+  if (error) {
+    console.error("No se pudo guardar el historial del repaso", error);
+    return null;
+  }
+  return data.id as number;
+}
+
+export type RateResult = {
+  row: CardRow;
+  /** Id del registro en `review_logs`, o null si no se pudo guardar. */
+  logId: number | null;
+};
+
+/** Califica la tarjeta, la guarda, registra el historial y devuelve la fila actualizada. */
 export async function rateCard(
   db: SupabaseClient,
   row: CardRow,
   grade: Grade,
-): Promise<CardRow> {
-  const { card } = scheduler.next(toCard(row), new Date(), grade);
+): Promise<RateResult> {
+  const { card, log } = scheduler.next(toCard(row), new Date(), grade);
   const update = toRow(card);
   const { error } = await db.from("cards").update(update).eq("id", row.id);
   if (error) throw error;
-  return { ...row, ...update };
+  const logId = await insertLog(db, row.id, log);
+  return { row: { ...row, ...update }, logId };
 }
 
-/** Deshacer: vuelve a escribir el estado FSRS anterior de la tarjeta. */
-export async function undoRating(db: SupabaseClient, previous: CardRow) {
+/**
+ * Deshacer: vuelve a escribir el estado FSRS anterior de la tarjeta
+ * y borra el registro del historial de esa calificación.
+ */
+export async function undoRating(db: SupabaseClient, previous: CardRow, logId: number | null) {
   const { error } = await db
     .from("cards")
     .update(toRow(toCard(previous)))
     .eq("id", previous.id);
   if (error) throw error;
+
+  if (logId === null) return;
+  const { error: logError } = await db.from("review_logs").delete().eq("id", logId);
+  // La tarjeta ya quedó restaurada: un fallo aquí solo se registra.
+  if (logError) console.error("No se pudo borrar el historial del repaso", logError);
 }
 
 /**

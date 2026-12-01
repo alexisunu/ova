@@ -9,6 +9,8 @@ export type SessionError = "offline" | "failed";
 
 type LastAction = {
   previous: CardRow;
+  /** Registro de `review_logs` de esa calificación (null si no se guardó). */
+  logId: number | null;
   /** Si fue la primera calificación de la tarjeta en esta sesión. */
   wasFirst: boolean;
   /** Si la tarjeta salió de la cola (no se reinsertó). */
@@ -74,7 +76,7 @@ export function useReviewSession() {
     setBusy(true);
     setError(null);
     try {
-      const rated = await rateCard(supabase, current, grade);
+      const { row: rated, logId } = await rateCard(supabase, current, grade);
       const next = requeue(queue, rated);
       const leftQueue = !next.some((c) => c.id === rated.id);
       const wasFirst = !firstRatings.has(current.id);
@@ -82,7 +84,7 @@ export function useReviewSession() {
       setQueue(next);
       if (leftQueue) setDone((n) => n + 1);
       if (wasFirst) setFirstRatings((m) => new Map(m).set(current.id, grade));
-      setLastAction({ previous: current, wasFirst, leftQueue });
+      setLastAction({ previous: current, logId, wasFirst, leftQueue });
       setRevealed(false);
       setStep((s) => s + 1);
     } catch {
@@ -94,11 +96,11 @@ export function useReviewSession() {
 
   async function undo() {
     if (!lastAction || busy) return;
-    const { previous, wasFirst, leftQueue } = lastAction;
+    const { previous, logId, wasFirst, leftQueue } = lastAction;
     setBusy(true);
     setError(null);
     try {
-      await undoRating(supabase, previous);
+      await undoRating(supabase, previous, logId);
       setQueue((q) => [previous, ...q.filter((c) => c.id !== previous.id)]);
       if (leftQueue) setDone((n) => n - 1);
       if (wasFirst) {

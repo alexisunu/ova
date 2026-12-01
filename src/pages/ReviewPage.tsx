@@ -7,7 +7,9 @@ import { Flashcard } from "../components/Flashcard";
 import { RatingButtons } from "../components/RatingButtons";
 import { ReviewDone } from "../components/ReviewDone";
 import { Notice } from "../components/Notice";
-import { AlertIcon, CloseIcon, SpeakerIcon, UndoIcon, WifiOffIcon } from "../components/icons";
+import { ReviewErrorNotice } from "../components/ReviewErrorNotice";
+import { UndoButton } from "../components/UndoButton";
+import { AlertIcon, CloseIcon, SpeakerIcon } from "../components/icons";
 
 type ReviewPageProps = {
   onExit: () => void;
@@ -51,6 +53,10 @@ export function ReviewPage({ onExit, onAddWords }: ReviewPageProps) {
       <ReviewDone
         reviewedCount={session.reviewedCount}
         counts={session.counts}
+        canUndo={session.canUndo}
+        onUndo={session.undo}
+        busy={session.busy}
+        error={session.error}
         onHome={onExit}
         onAddWords={onAddWords}
       />
@@ -95,17 +101,7 @@ export function ReviewPage({ onExit, onAddWords }: ReviewPageProps) {
             />
           </div>
           <div className="mt-2 h-6">
-            {session.canUndo && (
-              <button
-                type="button"
-                onClick={session.undo}
-                disabled={session.busy}
-                className="flex items-center gap-1.5 text-sm text-muted hover:text-text disabled:opacity-50"
-              >
-                <UndoIcon className="size-4" />
-                Deshacer
-              </button>
-            )}
+            {session.canUndo && <UndoButton onClick={session.undo} disabled={session.busy} />}
           </div>
         </div>
       </header>
@@ -156,15 +152,7 @@ export function ReviewPage({ onExit, onAddWords }: ReviewPageProps) {
         <div>
           {session.error && (
             <div className="mb-4">
-              {session.error === "offline" ? (
-                <Notice icon={<WifiOffIcon />}>
-                  Sin conexión. Conéctate para guardar tu repaso.
-                </Notice>
-              ) : (
-                <Notice tone="danger" icon={<AlertIcon />}>
-                  No se pudo guardar. Revisa tu conexión e intenta de nuevo.
-                </Notice>
-              )}
+              <ReviewErrorNotice error={session.error} />
             </div>
           )}
 

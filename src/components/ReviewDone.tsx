@@ -1,19 +1,35 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { getTodaySummary } from "../lib/today";
-import type { RatingCounts } from "../hooks/useReviewSession";
+import type { RatingCounts, SessionError } from "../hooks/useReviewSession";
 import { RATINGS } from "../lib/ratings";
 import { PlusCircleIcon } from "./icons";
+import { ReviewErrorNotice } from "./ReviewErrorNotice";
+import { UndoButton } from "./UndoButton";
 
 type ReviewDoneProps = {
   reviewedCount: number;
   counts: RatingCounts;
+  /** Si hay una calificación de esta sesión que se puede deshacer. */
+  canUndo: boolean;
+  onUndo: () => void;
+  busy: boolean;
+  error: SessionError | null;
   onHome: () => void;
   onAddWords: () => void;
 };
 
 // "Listo por hoy": resumen de la sesión.
-export function ReviewDone({ reviewedCount, counts, onHome, onAddWords }: ReviewDoneProps) {
+export function ReviewDone({
+  reviewedCount,
+  counts,
+  canUndo,
+  onUndo,
+  busy,
+  error,
+  onHome,
+  onAddWords,
+}: ReviewDoneProps) {
   const [tomorrow, setTomorrow] = useState<number | null>(null);
 
   useEffect(() => {
@@ -41,6 +57,9 @@ export function ReviewDone({ reviewedCount, counts, onHome, onAddWords }: Review
 
   return (
     <main className="mx-auto flex min-h-svh max-w-md flex-col px-4 pt-10 pb-[calc(24px+env(safe-area-inset-bottom))]">
+      {/* Mismo lugar que en la sesión; al deshacer, la tarjeta vuelve a mostrarse. */}
+      <div className="h-6">{canUndo && <UndoButton onClick={onUndo} disabled={busy} />}</div>
+
       <section className="flex flex-1 flex-col items-center justify-center text-center">
         <svg viewBox="0 0 110 110" className="size-[110px]" aria-hidden="true">
           <circle cx="55" cy="55" r="48" fill="none" strokeWidth="14" className="stroke-accent" />
@@ -77,6 +96,11 @@ export function ReviewDone({ reviewedCount, counts, onHome, onAddWords }: Review
       </section>
 
       <div className="flex flex-col gap-2 pt-8">
+        {error && (
+          <div className="mb-2">
+            <ReviewErrorNotice error={error} />
+          </div>
+        )}
         <button
           type="button"
           onClick={onHome}

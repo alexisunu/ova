@@ -11,6 +11,7 @@ import {
   type WordCard,
 } from "../lib/words";
 import { BottomSheet } from "../components/BottomSheet";
+import { useLeaveGuard, useUnsavedChanges } from "../hooks/useLeaveGuard";
 import { Notice } from "../components/Notice";
 import {
   AlertIcon,
@@ -28,7 +29,7 @@ type WordDetailPageProps = {
   onDeleted: (id: string) => void;
 };
 
-type Sheet = "delete" | "leave" | null;
+type Sheet = "delete" | null;
 type ActionError = { action: "save" | "delete"; result: Exclude<MutationResult, "ok"> };
 
 const clean = (text: string) => text.trim().replace(/\s+/g, " ");
@@ -50,9 +51,12 @@ export function WordDetailPage({ card, onBack, onSaved, onDeleted }: WordDetailP
   const canSave = dirty && nextTranslation !== "" && busy === null;
   const badge = STATE_BADGES[card.state];
 
+  // Con cambios sin guardar, salir (pestañas, volver, recargar) pide confirmación.
+  useUnsavedChanges(dirty);
+  const { confirmLeave } = useLeaveGuard();
+
   function back() {
-    if (dirty) setSheet("leave");
-    else onBack();
+    confirmLeave(onBack);
   }
 
   async function save() {
@@ -239,29 +243,6 @@ export function WordDetailPage({ card, onBack, onSaved, onDeleted }: WordDetailP
             className="h-[52px] rounded-xl border border-border bg-surface text-[17px] font-medium"
           >
             Cancelar
-          </button>
-        </div>
-      </BottomSheet>
-
-      <BottomSheet open={sheet === "leave"} onClose={() => setSheet(null)} labelledBy="leave-title">
-        <h2 id="leave-title" className="text-[22px] leading-tight font-semibold">
-          ¿Salir sin guardar?
-        </h2>
-        <p className="mt-1 text-[15px] text-muted">Se perderán los cambios que hiciste.</p>
-        <div className="mt-6 flex flex-col gap-2">
-          <button
-            type="button"
-            onClick={onBack}
-            className="h-[52px] rounded-xl bg-primary text-[17px] font-semibold text-on-primary"
-          >
-            Salir
-          </button>
-          <button
-            type="button"
-            onClick={() => setSheet(null)}
-            className="h-[52px] rounded-xl border border-border bg-surface text-[17px] font-medium"
-          >
-            Seguir editando
           </button>
         </div>
       </BottomSheet>

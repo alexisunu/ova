@@ -4,6 +4,8 @@ import { useSession } from "./hooks/useSession";
 import { useAddWord } from "./hooks/useAddWord";
 import { Logo } from "./components/Logo";
 import { TabBar, type Tab } from "./components/TabBar";
+import { LeaveGuardProvider } from "./components/LeaveGuardProvider";
+import { useLeaveGuard } from "./hooks/useLeaveGuard";
 import { LoginPage } from "./pages/LoginPage";
 import { TodayPage } from "./pages/TodayPage";
 import { AddPage } from "./pages/AddPage";
@@ -26,7 +28,11 @@ function App() {
   if (!session) return <LoginPage />;
 
   // Al cerrar sesión, MainApp se desmonta y su estado (pestaña, vista previa…) se reinicia.
-  return <MainApp session={session} />;
+  return (
+    <LeaveGuardProvider>
+      <MainApp session={session} />
+    </LeaveGuardProvider>
+  );
 }
 
 function MainApp({ session }: { session: Session }) {
@@ -36,6 +42,8 @@ function MainApp({ session }: { session: Session }) {
   const addFlow = useAddWord();
   // Palabra abierta en el detalle de la pestaña Palabras.
   const [openCardId, setOpenCardId] = useState<string | null>(null);
+  // Si la pantalla actual tiene cambios sin guardar, pregunta antes de navegar.
+  const { confirmLeave } = useLeaveGuard();
 
   // Repaso a pantalla completa, sin barra de pestañas.
   if (reviewing) {
@@ -89,9 +97,12 @@ function MainApp({ session }: { session: Session }) {
       <TabBar
         active={tab}
         onChange={(next) => {
-          // Tocar "Palabras" estando en ella vuelve a la lista.
-          if (next === "words" && tab === "words") setOpenCardId(null);
-          setTab(next);
+          // Tocar la pestaña actual no navega (salvo "Palabras", que vuelve a la lista).
+          if (next === tab && next !== "words") return;
+          confirmLeave(() => {
+            if (next === "words" && tab === "words") setOpenCardId(null);
+            setTab(next);
+          });
         }}
       />
     </>
